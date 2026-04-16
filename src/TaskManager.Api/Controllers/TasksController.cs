@@ -39,43 +39,41 @@ public class TasksController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetTasks()
     {
-        // TODO 2.2: Extraiam o userId do token com GetUserId()
-        //   e filtrem as tarefas para retornar APENAS as do usuário logado.
-        //
-        //   var userId = GetUserId();
-        //   var tasks = await _context.Tasks
-        //       .Where(t => t.UserId == userId)
-        //       .OrderByDescending(t => t.CreatedAt)
-        //       .ToListAsync();
-        //   return Ok(tasks);
+        var userId = GetUserId();
 
-        throw new NotImplementedException("Implementem o GetTasks na Etapa 2");
+        var tasks = await _context.Tasks
+            .Where(t => t.UserId == userId)
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
+
+        return Ok(tasks);    
+
     }
 
     /// <summary>
     /// POST /api/tasks
     /// Cria uma nova tarefa vinculada ao usuário autenticado.
     /// </summary>
-    // TODO 2.3: Adicionem o atributo [Authorize] neste método.
     [HttpPost]
+    [Authorize]
     public async Task<IActionResult> CreateTask([FromBody] CreateTaskRequest request)
     {
-        // TODO 2.4: Extraiam o userId do token e criem a tarefa:
-        //
-        //   var userId = GetUserId();
-        //   var task = new TaskItem
-        //   {
-        //       Title = request.Title,
-        //       Description = request.Description,
-        //       UserId = userId
-        //   };
-        //   _context.Tasks.Add(task);
-        //   await _context.SaveChangesAsync();
-        //
-        //   _logger.LogInformation("Tarefa {TaskId} criada por {UserId}", task.Id, userId);
-        //   return CreatedAtAction(nameof(GetTasks), new { id = task.Id }, task);
+        var userId = GetUserId();
 
-        throw new NotImplementedException("Implementem o CreateTask na Etapa 2");
+        var task = new TaskItem{
+            Title = request.Title,
+            Description = request.Description,
+            UserId = userId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.Tasks.Add(task);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Tarefa {TaskId} criada por {UserId}", task.Id, userId);
+
+        return CreatedAtAction(nameof(GetTasks), new {id = task.id}, task);
+
     }
 
     // ╔══════════════════════════════════════════════════════════════╗
@@ -86,9 +84,7 @@ public class TasksController : ControllerBase
     /// DELETE /api/tasks/{id}
     /// Remove uma tarefa. Apenas Admin pode executar (Policy: CanDeleteTask).
     /// </summary>
-    // TODO 3.2: Substituam [Authorize] por [Authorize(Policy = "CanDeleteTask")]
-    //   para que apenas Admin consiga deletar tarefas.
-    [Authorize]
+    [Authorize(Policy = "CanDeleteTask")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteTask(int id)
     {

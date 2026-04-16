@@ -37,22 +37,29 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
-        // TODO 1.1: Criar uma instância de AppUser com os dados do request.
-        //   - UserName = request.Email
-        //   - Email    = request.Email
-        //   - FullName = request.FullName
+        var user = new AppUser{
+            UserName = request.Email,
+            Email = resquest.Email,
+            FullName = request.FullName
+        };
 
-        // TODO 1.2: Chamar _userManager.CreateAsync(user, request.Password)
-        //   - Se falhar, retornar BadRequest com os erros do Identity:
-        //     return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
+        var result = await _userManager.CreateAsync(user, request.Password);
 
-        // TODO 1.3: Atribuir a role "User" ao usuário criado:
-        //   await _userManager.AddToRoleAsync(user, "User");
+        if (!result.Succeeded){
+            return BadRequest(new { errors = result.Errors.Select(e => e.Description)});
+        }
 
-        // TODO 1.4: Logar o registro e retornar Created:
-        //   return Created("", new { user.Id, user.Email, user.FullName, role = "User" });
+        await _userManager.AddToRoleAsync(user, "User");
 
-        throw new NotImplementedException("Implementem o Register na Etapa 1");
+        _logger.LoginInformation($"Usuário {user.Email} registrado com sucesso");
+
+        return Created("", new {
+            user.Id,
+            user.Email,
+            user.FullName,
+            role = "User"
+        });
+
     }
 
     /// <summary>
@@ -62,22 +69,20 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        // TODO 1.5: Buscar o usuário pelo email:
-        //   var user = await _userManager.FindByEmailAsync(request.Email);
+        var user = await _userManager.FindByEmailAsync(request.Email);
 
-        // TODO 1.6: Validar a senha com Identity:
-        //   await _userManager.CheckPasswordAsync(user, request.Password)
-        //   Se user == null OU senha inválida, retornar:
-        //   return Unauthorized(new { message = "Credenciais inválidas." });
+        if(user == null || !await _userManager.CheckPasswordAsync(user, request.Password)){
+            return Unauthorized(new{
+                message = "Credenciais inválidas"
+            });
+        }
 
-        // TODO 1.7: Buscar as roles do usuário:
-        //   var roles = await _userManager.GetRolesAsync(user);
+        var roles = await _userManager.GetRolesAsync(user);
 
-        // TODO 1.8: Gerar o token JWT chamando o método GerarToken (já implementado abaixo):
-        //   var token = GerarToken(user, roles);
-        //   return Ok(new { token });
+        var token = GerarToken(user, roles);
 
-        throw new NotImplementedException("Implementem o Login na Etapa 1");
+        return Ok(new{token});
+
     }
 
     // ╔══════════════════════════════════════════════════════════════╗
@@ -92,10 +97,30 @@ public class AuthController : ControllerBase
     [HttpPost("register-admin")]
     public async Task<IActionResult> RegisterAdmin([FromBody] RegisterRequest request)
     {
-        // TODO 3.1: Reaproveitem a lógica do Register, mas atribuam a role "Admin"
-        //   em vez de "User". Dica: é quase idêntico ao Register — só muda a role.
+        var user = new AppUser{
+            UserName = request.Email,
+            Email = request.Email,
+            FullName = request.FullName
+        };
 
-        throw new NotImplementedException("Implementem o RegisterAdmin na Etapa 3");
+        var result = await _userManager.CreateAsync(user, request.Password);
+
+        if(!result.Succeeded){
+            return BadRequest(new{
+                errors = result.Errors.Select(e => e.Description)
+            });
+        }
+
+        await _userManager.AddToRoleAsync(user, "Admin");
+
+        _logger.LogInformation($"Administrador {user.Email} criado com sucesso");
+
+        return Created("", new{
+            user.Id,
+            user.Email,
+            user.FullName,
+            role = "Admin"
+        });
     }
 
     // ═══════════════════════════════════════════════════════════════
