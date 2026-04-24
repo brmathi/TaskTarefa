@@ -39,7 +39,7 @@ public class AuthController : ControllerBase
     {
         var user = new AppUser{
             UserName = request.Email,
-            Email = resquest.Email,
+            Email = request.Email,
             FullName = request.FullName
         };
 
@@ -51,7 +51,7 @@ public class AuthController : ControllerBase
 
         await _userManager.AddToRoleAsync(user, "User");
 
-        _logger.LoginInformation($"Usuário {user.Email} registrado com sucesso");
+        _logger.LogInformation($"Usuário {user.Email} registrado com sucesso");
 
         return Created("", new {
             user.Id,

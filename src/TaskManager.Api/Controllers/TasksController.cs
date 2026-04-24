@@ -72,7 +72,7 @@ public class TasksController : ControllerBase
 
         _logger.LogInformation("Tarefa {TaskId} criada por {UserId}", task.Id, userId);
 
-        return CreatedAtAction(nameof(GetTasks), new {id = task.id}, task);
+        return CreatedAtAction(nameof(GetTasks), new {id = task.Id}, task);
 
     }
 
